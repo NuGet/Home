@@ -99,10 +99,10 @@ Each package and its automatically discovered symbols are uploaded into the spec
 #### Find and review an existing release group
 
 A release owner wants to browse named releases without the independent uploads shown in the overview.
-Running the group command without a subcommand lists the available groups:
+They list the available groups:
 
 ```console
-dotnet package stage group --source StagingFeed
+dotnet package stage group list --source StagingFeed
 ```
 
 They select a group and inspect its contents:
@@ -145,14 +145,15 @@ dotnet package stage
 |-- list [-v|--verbosity <LEVEL>]
 |-- view <PACKAGE_ID@VERSION>
 |-- delete <PACKAGE_ID@VERSION> [--symbols-only]
-`-- group [-v|--verbosity <LEVEL>]
+`-- group
     |-- create <GROUP_ID> [--name <DISPLAY_NAME>]
+    |-- list [-v|--verbosity <LEVEL>]
     `-- view <GROUP_ID>
 ```
 
 `stage list` provides the combined overview.
-`stage group` without a subcommand lists only real groups; it does not require a separate `group list` subcommand.
-`stage group --help` displays usage instead of listing groups.
+`stage group list` lists only real groups.
+`stage group` and `stage group --help` display usage.
 When a group subcommand is supplied, only that operation runs.
 
 #### Common options
@@ -246,7 +247,7 @@ The CLI rejects invalid IDs and names before accessing the source.
 
 #### List and view groups
 
-`stage group` without a subcommand displays all group summaries without membership details or ungrouped artifacts.
+`stage group list` displays all group summaries without membership details or ungrouped artifacts.
 It retrieves all group pages and displays summary detail according to `--verbosity`.
 It does not retrieve the package and symbols inventories.
 If there are no visible groups, it reports that no groups were found rather than showing help.
@@ -256,7 +257,7 @@ Group information includes its identity, name, artifact count, promotion eligibi
 
 #### Response output
 
-`stage list` and the default `stage group` listing accept `-v|--verbosity <minimal|normal|detailed>`, defaulting to `normal`.
+`stage list` and `stage group list` accept `-v|--verbosity <minimal|normal|detailed>`, defaulting to `normal`.
 Verbosity controls result fields, not the number of results.
 Every level lists every returned group and, for the combined overview, every returned ungrouped artifact.
 
@@ -321,8 +322,10 @@ All routes below are relative to the discovered resource.
 | `stage delete <id@version>` | `DELETE package/{id}/{version}` and `DELETE symbols/{id}/{version}` | No body on success |
 | `stage delete <id@version> --symbols-only` | `DELETE symbols/{id}/{version}` | No body on success |
 | `stage group create <group>` | `POST groups` | Single Group |
-| `stage group` without a subcommand | `GET groups` | Group page |
+| `stage group list` | `GET groups` | Group page |
 | `stage group view <group>` | `GET groups/{groupId}` | Group detail with paged artifacts |
+
+The Gallery's public staging API currently does not expose an operation to change an already-staged artifact's group, so this proposal does not include a corresponding CLI operation.
 
 ## Prior Art
 
