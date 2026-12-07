@@ -112,7 +112,7 @@ async function main() {
     console.log(JSON.stringify(result));
     if (!result.should_dispatch) {
       await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,
-        `No assessment requested: ${result.result}.\n`);
+        `No workflow dispatch: ${result.result}.\n`);
     }
     return;
   }
