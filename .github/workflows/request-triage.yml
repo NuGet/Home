@@ -1,0 +1,59 @@
+name: Request issue triage
+run-name: 'Request triage for NuGet/Home#${{ github.event.issue.number }} by ${{ github.event.sender.id }}'
+
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    if: >-
+      github.repository == 'NuGet/Home' &&
+      github.event.label.name == 'Triage:Requested' &&
+      github.event.issue.state == 'open' &&
+      !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: Check out only the trusted dispatcher
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+          token: ''
+
+      - name: Validate the open issue and requester permissions
+        id: request
+        run: node .github/scripts/request-triage.cjs prepare
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Create a private-repository workflow dispatch token
+        if: steps.request.outputs.should_dispatch == 'true'
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.TRIAGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TRIAGE_APP_PRIVATE_KEY }}
+          owner: NuGet
+          repositories: triage
+          permission-actions: write
+
+      - name: Request the exact issue in private triage
+        if: steps.request.outputs.should_dispatch == 'true'
+        run: node .github/scripts/request-triage.cjs dispatch
+        env:
+          TRIAGE_DISPATCH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE_NUMBER: ${{ steps.request.outputs.issue_number }}
+          REQUEST_ID: ${{ steps.request.outputs.request_id }}
