@@ -93,10 +93,10 @@ async function dispatch({ issueNumber, requestId, token, fetch = globalThis.fetc
   try {
     response = await fetch(`https://api.github.com/repos/${target}/actions/workflows/${workflow}/dispatches`, options);
   } catch {
-    throw new Error('Dispatch outcome is uncertain. Inspect private triage runs before retrying; no automatic retry was made.');
+    throw new Error('Dispatch outcome is uncertain. Inspect target workflow runs before retrying; no automatic retry was made.');
   }
   requireValue(response.status === 200,
-    `Private workflow dispatch returned HTTP ${response.status}. Inspect private triage before retrying.`);
+    `Workflow dispatch returned HTTP ${response.status}. Inspect target workflow runs before retrying.`);
   return { result: 'dispatch-accepted', issue_number: String(issueNumber), request_id: requestId };
 }
 
@@ -121,9 +121,9 @@ async function main() {
     requestId: process.env.REQUEST_ID, token: process.env.TRIAGE_DISPATCH_TOKEN });
   console.log(JSON.stringify(result));
   await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,
-    `Private assessment dispatch accepted for ${source}#${result.issue_number}.\n\n` +
+    `Workflow dispatch accepted for ${source}#${result.issue_number}.\n\n` +
     `Request: \`${result.request_id}\`.\n\n` +
-    'Acceptance does not confirm assessment execution or publication. Inspect private triage for the result.\n');
+    'Inspect the target workflow for the result.\n');
 }
 
 module.exports = { prepare, dispatch, reader };

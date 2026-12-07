@@ -1,5 +1,5 @@
-name: Request issue triage
-run-name: 'Request triage for NuGet/Home#${{ github.event.issue.number }} by ${{ github.event.sender.id }}'
+name: Issue workflow
+run-name: 'Issue workflow for NuGet/Home#${{ github.event.issue.number }} by ${{ github.event.sender.id }}'
 
 on:
   issues:
@@ -20,7 +20,7 @@ jobs:
       contents: read
       issues: read
     steps:
-      - name: Check out only the trusted dispatcher
+      - name: Check out workflow helpers
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.workflow_sha }}
@@ -33,13 +33,13 @@ jobs:
           package-manager-cache: false
           token: ''
 
-      - name: Validate the open issue and requester permissions
+      - name: Validate request
         id: request
         run: node .github/scripts/request-triage.cjs prepare
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      - name: Create a private-repository workflow dispatch token
+      - name: Create workflow token
         if: steps.request.outputs.should_dispatch == 'true'
         id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
@@ -50,7 +50,7 @@ jobs:
           repositories: triage
           permission-actions: write
 
-      - name: Request the exact issue in private triage
+      - name: Dispatch workflow
         if: steps.request.outputs.should_dispatch == 'true'
         run: node .github/scripts/request-triage.cjs dispatch
         env:

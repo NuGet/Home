@@ -119,7 +119,7 @@ test('skips closed issues or removed request labels and refuses a changed issue 
   }
 });
 
-test('dispatches once to the fixed private workflow with immediate reassessment inputs', async () => {
+test('dispatches once to the fixed target workflow with the expected inputs', async () => {
   const calls = [];
   const result = await dispatch({
     issueNumber: '15163', requestId: 'NuGet/Home:100:1', token: 'test-app-token',
