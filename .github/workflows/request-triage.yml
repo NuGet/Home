@@ -51,9 +51,26 @@ jobs:
           permission-actions: write
 
       - name: Dispatch workflow
+        id: dispatch
         if: steps.request.outputs.should_dispatch == 'true'
         run: node .github/scripts/request-triage.cjs dispatch
         env:
           TRIAGE_DISPATCH_TOKEN: ${{ steps.app.outputs.token }}
           ISSUE_NUMBER: ${{ steps.request.outputs.issue_number }}
           REQUEST_ID: ${{ steps.request.outputs.request_id }}
+      - name: Summarize workflow diagnostics
+        # Diagnostic retention must not invalidate an already accepted dispatch.
+        continue-on-error: true
+        if: always() && hashFiles('.github/scripts/request-triage.cjs') != ''
+        run: node .github/scripts/request-triage.cjs summary
+        env:
+          WORKFLOW_STEPS: ${{ toJSON(steps) }}
+      - name: Preserve workflow diagnostics
+        continue-on-error: true
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: issue-workflow-diagnostics-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/issue-workflow-diagnostics
+          if-no-files-found: warn
+          retention-days: 7
