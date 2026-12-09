@@ -77,7 +77,7 @@ async function responseFor(endpoint, options, fetch, token) {
         ` (GitHub request ID: ${details.github_request_id ?? 'unavailable'}).`);
     }
     phase = 'json';
-    const value = JSON.parse(text);
+    const value = options.method === 'POST' && !text ? null : JSON.parse(text);
     await log('github.request.completed', { ...details, response_bytes: bytes, elapsed_ms: Date.now() - started }, [token]);
     return value;
   } catch (error) {

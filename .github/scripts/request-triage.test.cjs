@@ -142,6 +142,9 @@ test('dispatches once to the fixed target workflow with the expected inputs', as
       issue_number: '15163', mode: 'manual', dry_run: 'false', request_id: 'NuGet/Home:100:1',
     },
   });
+  assert.equal((await dispatch({ issueNumber: '15163', requestId: 'NuGet/Home:100:1', token: 'test-app-token',
+    fetch: async () => new Response(null, { status: 200 }),
+  })).result, 'dispatch-accepted');
 });
 
 test('rejects invalid dispatch inputs and never retries or exposes credentials after dispatch failure', async () => {
