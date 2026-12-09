@@ -142,6 +142,9 @@ test('dispatches once to the fixed target workflow with the expected inputs', as
       issue_number: '15163', mode: 'manual', dry_run: 'false', request_id: 'NuGet/Home:100:1',
     },
   });
+  assert.equal((await dispatch({ issueNumber: '15163', requestId: 'NuGet/Home:100:1', token: 'test-app-token',
+    fetch: async () => new Response(null, { status: 200 }),
+  })).result, 'dispatch-accepted');
 });
 
 test('rejects invalid dispatch inputs and never retries or exposes credentials after dispatch failure', async () => {
@@ -174,6 +177,7 @@ test('source validation transport confines its token, rejects HTTP failures, and
     calls.push({ url, options });
     return new Response(JSON.stringify({ number: 15163 }));
   });
+
   assert.deepEqual(await api('repos/NuGet/Home/issues/15163'), { number: 15163 });
   assert.equal(calls[0].options.method, 'GET');
   assert.equal(calls[0].options.redirect, 'error');
@@ -188,4 +192,28 @@ test('source validation transport confines its token, rejects HTTP failures, and
   error => /HTTP 403/.test(error.message) && !error.message.includes('source-only-token'));
   await assert.rejects(reader('source-only-token',
     async () => new Response('x'.repeat(2 * 1024 * 1024 + 1)))('repos/NuGet/Home/issues/15163'), /size limit/);
+});
+
+test('failed dispatch logs GitHub response details and correlation without leaking credentials or retrying', async t => {
+  const logs = [];
+  t.mock.method(console, 'log', line => logs.push(JSON.parse(line)));
+  let calls = 0;
+  await assert.rejects(dispatch({ issueNumber: '15163', requestId: 'NuGet/Home:100:1', token: 'fixture-app-secret',
+    fetch: async () => {
+      calls++;
+      return new Response(JSON.stringify({ message: 'Internal Server Error fixture-app-secret',
+        errors: [{ code: 'internal', message: 'fixture-app-secret' }] }),
+      { status: 500, headers: { 'x-github-request-id': 'ABC:456', 'retry-after': '10', 'x-ratelimit-remaining': '200' } });
+    },
+  }), error => /uncertain/.test(error.message) && /HTTP 500/.test(error.message) &&
+    /ABC:456/.test(error.message) && !error.message.includes('fixture-app-secret'));
+  assert.equal(calls, 1);
+  const failed = logs.find(line => line.event === 'github.request.failed');
+  assert.equal(failed.github_request_id, 'ABC:456');
+  assert.equal(failed.rate_limit_remaining, '200');
+  assert.equal(failed.retry_after, '10');
+  assert.equal(failed.phase, 'http');
+  assert.equal(failed.errors[0].code, 'internal');
+  assert.ok(!JSON.stringify(logs).includes('fixture-app-secret'));
+  assert.ok(logs.some(line => line.request_id === 'NuGet/Home:100:1'));
 });
